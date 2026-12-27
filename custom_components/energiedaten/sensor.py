@@ -213,19 +213,22 @@ class EnergiedatenSensor(
             self._attr_name = direction_label
             self._attr_unique_id = f"{entry.entry_id}_{self._meter_uuid}"
 
+        # Passed to the constructor, not set by key afterwards: DeviceInfo is a
+        # dataclass since HA 2026.12 and setting its fields by key is deprecated
+        # (stops working in 2027.12).
+        parent: dict[str, Any] = (
+            {"via_device_id": entry.runtime_data.account_device_id}
+            if _HAS_VIA_DEVICE_ID
+            else {"via_device": (DOMAIN, entry.entry_id)}
+        )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, self._meter_uuid)},
             name=label,
             manufacturer="energiedaten.at",
             model="Smart Meter",
             configuration_url="https://energiedaten.at",
+            **parent,
         )
-        if _HAS_VIA_DEVICE_ID:
-            self._attr_device_info["via_device_id"] = (
-                entry.runtime_data.account_device_id
-            )
-        else:
-            self._attr_device_info["via_device"] = (DOMAIN, entry.entry_id)
         self._attr_extra_state_attributes: dict[str, Any] = {
             "metering_point": meter["metering_point"],
             "energy_direction": direction,
