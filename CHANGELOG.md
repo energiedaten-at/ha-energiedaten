@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.1] - 2026-12-27
+
+### Fixed
+
+- Home Assistant 2026.12 no longer logs a deprecation warning about
+  `DeviceInfo['via_device_id']` on startup. The link from a meter to the
+  account device is now set in a way that works on both older and newer
+  versions; the old way stops working in HA 2027.12.
+  ([#9](https://github.com/energiedaten-at/ha-energiedaten/issues/9),
+  [#10](https://github.com/energiedaten-at/ha-energiedaten/pull/10))
+
 ## [0.7.0] - 2026-11-17
 
 ### Added
