@@ -2,11 +2,11 @@
   <img src="custom_components/energiedaten/logo.png" alt="energiedaten.at" width="128">
 </p>
 
-<h1 align="center">energiedaten.at — Home Assistant Integration</h1>
+<h1 align="center">energiedaten.at for Home Assistant</h1>
 
 <p align="center">
-  Austrian smart meter data in your Energy Dashboard.<br>
-  Powered by <a href="https://energiedaten.at">energiedaten.at</a> · Smart Meter Daten. Einfach nutzbar.
+  Your Austrian smart meter data in the Energy Dashboard,<br>
+  imported from <a href="https://energiedaten.at">energiedaten.at</a>.
 </p>
 
 <p align="center">
@@ -20,44 +20,39 @@
 
 > **Beta**: this integration is under active development. It works, but expect rough edges. We welcome [bug reports](https://github.com/energiedaten-at/ha-energiedaten/issues/new?template=bug_report.yml) and [contributions](CONTRIBUTING.md).
 
-## What It Does
+## What it does
 
-This integration imports your Austrian smart meter energy data from [energiedaten.at](https://energiedaten.at) into Home Assistant's Energy Dashboard. You get quarter-hourly consumption and feed-in readings with no scraping or CSV exports to manage.
-
-[energiedaten.at](https://energiedaten.at) handles the complexity of Austria's energy data infrastructure (EDA network) so you don't have to. Register your meter, give consent, and receive data. This integration brings that data into Home Assistant.
+You see your Austrian smart meter's consumption and feed-in (Einspeisung) in Home Assistant's Energy Dashboard, hour by hour. [energiedaten.at](https://energiedaten.at) receives the readings from your grid operator over EDA, the Austrian energy data exchange, once you have given your consent. This integration imports them into Home Assistant.
 
 ## Features
 
-- **Quarter-hourly energy data** for consumption and feed-in (Einspeisung) per meter
-- **Energy Dashboard ready**: cumulative kWh statistics appear directly in HA's energy panel
-- **Automatic polling** every 6 hours with incremental sync
-- **Manual refresh** button to trigger an immediate update
-- **Re-import service** to re-fetch all historical data on demand (Developer Tools → Services)
-- **Correction detection**: when the grid operator re-sends corrected readings, affected days are automatically re-fetched
-- **Multi-meter support**: select which meters to import during setup
-- **Energy community sensors** (opt-in): energy drawn from and fed into your energy community, as their own Energy Dashboard sources
-- **Reauth support** for expired API tokens
+- Hourly statistics in kWh for the Energy Dashboard, plus the latest quarter-hour reading as the sensor state
+- Checks for new readings every 6 hours, or when you press **Refresh**
+- Recalculates the affected days when the grid operator sends corrected readings
+- Imports only the metering points you select during setup
+- **Energy community sensors** (opt-in) for the energy you draw from or feed into your energy community
+- `energiedaten.reimport` service that fetches your whole history again
 
 ## Requirements
 
 | Requirement | Details |
 |---|---|
 | Home Assistant | **2025.12.0** or newer |
-| energiedaten.at account | [Sign up free](https://energiedaten.at), 1 meter included on the Community plan |
-| API key | With the `smart-meters:read` and `data:read` permissions ([API quickstart](https://energiedaten.at/docs/api#tag/quickstart)). Keys expire; the Community plan caps at 365 days. |
+| energiedaten.at account | [Create one at energiedaten.at](https://energiedaten.at). The free Community plan includes 1 metering point. |
+| API key | With the `smart-meters:read` and `data:read` permissions ([API quickstart](https://energiedaten.at/docs/api#tag/quickstart)). On the Community plan a key is valid for at most 365 days. |
 
 ## Installation
 
-### HACS (Recommended)
+### HACS (recommended)
 
-energiedaten.at is now a **default HACS integration**, so you don't need to add a custom repository.
+energiedaten.at is in the HACS default store.
 
 1. Open **HACS** in Home Assistant
 2. Search for **energiedaten.at**
 3. Open it and click **Download**
 4. Restart Home Assistant
 
-Or jump straight there with the one-click button:
+This button opens the HACS entry in your Home Assistant:
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=energiedaten-at&repository=ha-energiedaten&category=integration)
 
@@ -70,26 +65,28 @@ Copy `custom_components/energiedaten/` into your Home Assistant `config/custom_c
 1. Go to **Settings → Devices & Services → Add Integration**
 2. Search for **energiedaten.at**
 3. Enter your **API Key**
-4. Select which meters to import (all connected meters are pre-selected)
+4. Select which metering points to import (all connected ones are pre-selected)
 
-### Energy Dashboard Setup
+### Energy Dashboard setup
 
-After installation, add your sensors to the Energy Dashboard:
+Add the sensors to the Energy Dashboard once:
 
 1. Go to **Settings → Dashboards → Energy**
 2. Add the consumption **Grid** sensor under **Grid consumption**
 3. Add the feed-in **Grid** sensor under **Return to grid**
 
-**Measured** is the meter's total. Leave it out of the dashboard when you add **Grid**, or the two are counted twice.
+**Measured** is the metering point's total. Leave it out of the dashboard when you add **Grid**, or the same energy is counted twice.
 
 ### Energy community sensors
 
-If your meter belongs to an energy community (Energiegemeinschaft), you can import the community's share as separate sensors:
+If your metering point belongs to an energy community (Energiegemeinschaft), you can import the community's share as separate sensors. The option is off by default because metering points outside a community read 0.
 
 1. Go to **Settings → Devices & Services → energiedaten.at → Configure**
 2. Turn on **Energy community sensors**
 
-Each meter gets a Community share sensor. On a consumption meter it is the energy you drew from the community, and on a feed-in meter the energy you fed into it. Grid plus Community share equals Measured. In the Energy Dashboard, add Community share as a second source beside Grid, under **Grid consumption** or **Return to grid**, and give it the community's price.
+Each metering point gets a **Community share** sensor. On a consumption metering point it is the energy you drew from the community, and on a feed-in metering point the energy you fed into it. **Grid** plus **Community share** equals **Measured**.
+
+To price community energy separately, add **Community share** in the Energy Dashboard as a second source beside **Grid**, under **Grid consumption** or **Return to grid**, and give it the community's price.
 
 Turning the option on re-imports your history once, which fills the community share back to the start of your plan's data retention. Turning it off removes the sensors; their statistics stay in the recorder.
 
@@ -97,71 +94,68 @@ Turning the option on re-imports your history once, which fills the community sh
 
 ### Sensors
 
-One sensor per selected meter and OBIS code, on the meter's device:
+You get one sensor per selected metering point and OBIS code:
 
-| OBIS code | Consumption meter | Feed-in meter |
+| OBIS code | Consumption metering point | Feed-in metering point |
 |---|---|---|
 | `P.01` | Consumption Grid | Feed-in Grid |
 | `G.01` | Consumption Measured | Feed-in Measured |
 | `G.03` / `X.01` (opt-in) | Consumption Community share | Feed-in Community share |
 
-Home Assistant prefixes the device name, so a meter labelled Wohnung shows `Wohnung Consumption Grid`.
+Home Assistant prefixes the device name, so a metering point labelled Wohnung shows `Wohnung Consumption Grid`.
 
-Each sensor's state shows the latest quarter-hour reading in kWh. It also writes cumulative long-term statistics for the Energy Dashboard.
+The state is the latest quarter-hour reading in kWh. It stays until the next daily delivery brings a newer one.
 
 Sensor attributes:
 
 | Attribute | Description |
 |---|---|
-| `metering_point` | Full 33-character Zählpunkt ID |
+| `metering_point` | 33-character metering point number (Zählpunktnummer) |
 | `energy_direction` | `consumption` or `feed_in` |
 | `granularity` | Data resolution (`quarter_hour`) |
-| `data_quality` | Quality of last reading (e.g., `measured`) |
-| `last_data_at` | Timestamp of most recent data point |
+| `obis_code` | OBIS code the sensor reads |
+| `data_quality` | Quality of the latest reading: `measured`, `estimated` or `unreliable` |
+| `last_data_at` | Timestamp of the latest reading |
 
 ### Button
 
-- **Refresh**: manually triggers a data fetch from energiedaten.at
+**Refresh** fetches new readings from energiedaten.at right away.
 
 ### Services
 
-- **`energiedaten.reimport`**: resets sync progress and re-fetches all historical meter data. Existing statistics are overwritten, not duplicated. Call it from **Developer Tools → Services**.
+`energiedaten.reimport` resets the sync progress and fetches all historical readings again. It overwrites existing statistics, so nothing is counted twice. Call it from **Developer Tools → Services**.
 
-## How It Works
+## How it works
 
-energiedaten.at delivers smart meter data in batches (typically once daily) via Austria's regulated EDA network. This integration polls the energiedaten.at API every 6 hours, converts the quarter-hourly kWh readings into cumulative statistics, and writes them to Home Assistant's long-term statistics database using `async_add_external_statistics()`.
+Grid operators deliver readings over EDA once a day, so yesterday's readings arrive today and there is no live data. Every 6 hours the integration asks the energiedaten.at API for new and corrected readings, adds the quarter-hour values up to hourly statistics, and writes them to Home Assistant's long-term statistics with `async_add_external_statistics()`.
 
-Statistics use external statistic IDs in the format `energiedaten:{metering_point}_{obis_name}` and appear in the **Energy Dashboard**. EDA data is historical, not live, so there is a natural delay of up to 24 hours.
+The statistic IDs have the format `energiedaten:{metering_point}_{obis_name}`.
 
-## API Rate Limits
+## Plans and rate limits
 
-| Plan | Meters | Data Retention | Rate Limit |
-|---|---|---|---|
-| Community (free) | 1 | 90 days | 10 req/hour |
-| Starter (€29/mo) | 10 | 365 days | 100 req/hour |
-| Growing (€89/mo) | 40 | 2 years | 100 req/hour |
+The free Community plan includes 1 metering point, 3 months of data retention and 100 API requests per hour. The [pricing page](https://energiedaten.at/en/pricing) lists the paid plans for more metering points or a longer history.
 
-If rate-limited, the integration logs a warning and retries on the next polling cycle. See [energiedaten.at pricing](https://energiedaten.at/en/pricing) for full details.
+If the API rejects a request because of the rate limit, the integration logs the failed update and tries again at the next poll.
 
 ## Troubleshooting
 
 **No data in Energy Dashboard?**
-- Data may take up to 24 hours to appear after initial setup (depends on EDA delivery schedule)
-- Verify your meters show status "connected" in energiedaten.at
-- Check logs: **Settings → System → Logs**, filter for `custom_components.energiedaten`
+- The first readings can take up to 24 hours after setup, depending on when your grid operator delivers.
+- Check that your metering points have the status "connected" in energiedaten.at.
+- Open **Settings → System → Logs** and filter for `custom_components.energiedaten`.
 
 **Upgraded from 0.2.x?**
 - v0.3.0 changed statistic IDs from entity-based to external format. After upgrading, go to **Settings → Dashboards → Energy** and re-select your statistics.
-- The first sync after upgrade re-fetches all available history.
+- The first sync after the upgrade fetches all available history again.
 
 **Upgraded to 0.4.x from 0.3.x?**
-- The team-slug field is gone; the team is now derived from your API key. Existing setups are migrated on first load, with no user action required.
+- The team-slug field is gone; the team is now derived from your API key. Existing setups are migrated on first load.
 
 **Want to re-import all data?**
-- Use the `energiedaten.reimport` service in **Developer Tools → Services**. This resets sync progress and triggers a full re-fetch.
+- Call the [`energiedaten.reimport`](#services) service in **Developer Tools → Services**.
 
 **Re-authentication required?**
-- Your API key may have expired (Community plan caps at 365 days). See the [API quickstart](https://energiedaten.at/docs/api#tag/quickstart) for how to create a new one.
+- Your API key has probably expired or been revoked. Create a new one in energiedaten.at under **Data → API Keys** and enter it when Home Assistant asks for it.
 
 **Something else?**
 - [Open a bug report](https://github.com/energiedaten-at/ha-energiedaten/issues/new?template=bug_report.yml)
@@ -169,17 +163,13 @@ If rate-limited, the integration logs a warning and retries on the next polling 
 
 ## Contributing
 
-This is an open-source project and we welcome contributions. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on:
-
-- Reporting bugs
-- Suggesting features
-- Submitting pull requests
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to report bugs, suggest features and submit pull requests.
 
 ## About energiedaten.at
 
-[energiedaten.at](https://energiedaten.at) is Austria's developer-friendly smart meter data platform. We handle the complexity of the EDA network (consent management, data retrieval, format conversion) so you can focus on what you build with the data.
+[energiedaten.at](https://energiedaten.at) requests your consent over EDA, receives the readings from your grid operator and makes them available through an API. This integration uses that API.
 
-- **Website:** [energiedaten.at](https://energiedaten.at)
+- **Setup guide:** [Connect Home Assistant](https://energiedaten.at/en/help/integrations/home-assistant)
 - **Questions about the platform:** [phillip.fickl@energiedaten.at](mailto:phillip.fickl@energiedaten.at)
 - **Integration issues:** [GitHub Issues](https://github.com/energiedaten-at/ha-energiedaten/issues)
 
